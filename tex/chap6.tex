@@ -1,0 +1,97 @@
+\chapter{YOLOによる学習と速度条件に対する一般化実験}
+\chaplab{yolo_experiments}
+
+\section{本章の目的}
+第\ref{chap:synthetic_dataset}章において，物理的な速度差（0.4 m/s 〜 0.9 m/s 程度）に基づく「実速度ベンチマークデータセット（Q1〜Q4）」を構築した．
+本章では，このベンチマークを用いて，最新の物体検知モデル（YOLOv8）が「現実的な速度変動」に対してどの程度の頑健性（Robustness）を有しているかを定量的に評価する．
+特に，低速域（Q1）で学習したモデルが高速域（Q4）に適応できるか，あるいはその逆が可能かという「速度一般化性能（Velocity Generalization）」に焦点を当て，次章で行う「仮想・超高速条件（3.0 m/s）」での実験に向けたベースラインを確立する．
+
+\section{学習および評価設定}
+\subsection{モデル構成}
+検知器には Ultralytics YOLOv8n（Nanoモデル）を選定した．
+これはパラメータ数が約320万と非常に少なく（YOLOv8xの約1/20），リソース制約の厳しいAUV（自律型海中ロボット）のエッジデバイスへの搭載を想定した現実的な選択である．
+ハイパーパラメータは以下の通り設定した．
+\begin{itemize}
+    \item \textbf{入力解像度}: 1280 $\times$ 1280 pixels
+    \item \textbf{エポック数}: 100
+    \item \textbf{バッチサイズ}: 8
+    \item \textbf{オプティマイザ}: SGD (Momentum 0.937)
+    \item \textbf{初期学習率}: $lr_0 = 0.01$
+\end{itemize}
+
+\subsection{強力なデータ拡張戦略}
+本実験では，学習データ数が限られている（各カテゴリ約250枚程度）ため，過学習を防ぐために強力なデータ拡張（Augmentation）を適用した．
+訓練データに対し，オフラインで以下の処理をランダムに適用し，データ数を6倍に水増しした状態で学習を行った．
+\begin{enumerate}
+    \item \textbf{幾何学的変換}: 回転（$\pm 20^\circ$），左右反転，上下反転．
+    \item \textbf{光学的変換}: 明度・コントラスト（$\pm 20\%$），ガウシアンノイズ，ブラー．
+\end{enumerate}
+これにより，モデルはターゲットの「位置」や「絶対的な明るさ」ではなく，形状特徴そのものを学習するように誘導される．
+
+\section{速度別データセットによる学習結果}
+\subsection{評価指標}
+評価指標には，IoU（Intersection over Union）閾値0.5における平均適合率（mAP50）および再現率（Recall）を用いた．
+水中捜索においては，見逃し（False Negative）が致命的となるため，特にRecallとmAP50を重視する．
+
+\subsection{Q1（低速）データセットでのベースライン学習}
+まず，最も画像品質が良いとされる低速データセット（Q1: Slow）を用いて学習を行い，同じQ1の検証データで評価を行った（Self-Validation）．
+結果を表\ref{tab:q1_baseline}に示す．
+
+\begin{table}[tb]
+\centering
+\caption{Q1（低速）データセットにおけるベースライン性能}
+\label{tab:q1_baseline}
+\begin{tabular}{c|c|c|c}
+\hline
+Model & Dataset & mAP50 & Recall \\
+\hline \hline
+YOLOv8n & val\_Q1\_Slow & \textbf{0.958} & \textbf{0.953} \\
+\hline
+\end{tabular}
+\end{table}
+
+mAP50が0.958，Recallが0.953と極めて高い性能が得られた．
+これは，プール環境のデータが比較的クリーンであることに加え，提案したデータ拡張戦略が有効に機能していることを示している．
+
+\section{極端速度条件（Q1 vs Q4）における一般化実験}
+\subsection{実験の狙い}
+次に，速度差が検知性能に与える影響を明らかにするため，「低速データのみで学習し高速データで評価する（Train Q1 $\to$ Val Q4）」実験と．その逆の「高速データのみで学習し低速データで評価する（Train Q4 $\to$ Val Q1）」実験を行った．
+もし速度によるアスペクト比変化がモデルにとって未知のドメインであれば，このクロスバリデーション性能はベースラインよりも大きく低下するはずである．
+
+\subsection{実験結果と考察}
+実験結果を表\ref{tab:extreme_generalization}に示す．
+
+\begin{table}[tb]
+\centering
+\caption{極端速度条件（Q1 vs Q4）におけるクロスバリデーション結果}
+\label{tab:extreme_generalization}
+\begin{tabular}{c|c|c|c}
+\hline
+Training Set & Validation Set & mAP50 & Recall \\
+\hline \hline
+Train Q1 (Slow) & Val Q4 (Fast) & \textbf{0.958} & 0.907 \\
+Train Q4 (Fast) & Val Q1 (Slow) & \textbf{0.958} & 0.930 \\
+\hline
+\end{tabular}
+\end{table}
+
+驚くべきことに，いずれの組み合わせにおいてもmAP50は \textbf{0.958} という非常に高い値を維持した．
+Recallに関しては若干の変動が見られるものの，0.90以上をキープしており，致命的な性能劣化（Performance Degradation）は観測されなかった．
+
+\subsection{なぜ性能が劣化しなかったのか？}
+この結果は，現在の実データに含まれる速度差（Q1: $\approx 0.5$ m/s vs Q4: $\approx 0.8$ m/s）程度では，画像の縦横比変化は最大でも $0.8/0.5 = 1.6$ 倍程度に留まることに起因すると考えられる．
+YOLOv8はアンカーフリー構造を採用しており，かつ学習時にランダムな拡大縮小（Scale Jittering）や回転を含んでいるため，この程度のアスペクト比変動は「データ拡張の範囲内」として吸収できてしまった可能性が高い．
+
+この事実は，実用上の重要な知見――「0.9 m/s（約1.8ノット）程度の速度変動であれば，特別な対策をしなくてもYOLOは堅牢である」――を示唆している．
+しかし，これは逆に言えば「実データだけでは検知限界（Breaking Point）を見つけることができない」ことを意味する．
+次世代の高速AUV（3.0 m/s以上）においては，アスペクト比変動は6倍以上に達するため，この結論がそのまま適用できる保証はない．
+したがって，次章では仮想的に生成した「超高速データ」を用いて，真の検知限界を探索する必要がある．
+
+\section{本章のまとめ}
+本章では，実データの速度変動（Q1〜Q4）に対するYOLOv8nの一般化性能を検証した．
+\begin{enumerate}
+    \item 強力なデータ拡張を施すことで，ベースライン（Q1）においてmAP50 0.958という高精度を達成した．
+    \item Q1（低速）とQ4（高速）の相互検証においてもmAPは低下せず，現在の速度範囲内ではモデルが十分なロバスト性を有していることを確認した．
+    \item この結果から，更なる極限条件（High Speed / Max Speed）における評価には，実データを超えた「仮想速度データ」の導入が不可欠であることが示された．
+\end{enumerate}
+次章では，いよいよ「1.0 m/s 〜 3.0 m/s」の仮想データセットを用いた限界性能検証実験について述べる．

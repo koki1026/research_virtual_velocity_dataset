@@ -1,0 +1,58 @@
+\documentclass[a4paper,report,12pt]{ltjsbook}
+
+% LuaLaTeX用の日本語サポート
+\usepackage{luatexja}
+\usepackage{fontspec}
+\setmainfont{IPAexMincho} % 日本語フォントを指定
+
+\input{tex/personal_setting}
+\input{tex/setting}
+
+\begin{document}
+
+\include{tex/class_setting/titlepage}
+\include{tex/cmember}
+\pagenumbering{roman}
+\include{tex/class_setting/jabstract}
+
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+
+\pagenumbering{arabic}
+
+% 第1章: 序論
+\input{tex/chap1}
+
+% 第2章: 関連研究
+\include{tex/chap2}
+
+% 第3章: 提案システム
+\include{tex/chap3}
+
+% 第4章: データ取得実験
+\include{tex/chap4}
+
+% 第5章: データセット構築手法
+\include{tex/chap5}
+
+% 第6章: 検知性能評価実験
+\include{tex/chap6}
+
+% 第7章: 考察
+\include{tex/chap7}
+
+% 第8章: 今後の展望
+\include{tex/chap8}
+
+% 第9章: 結論
+\include{tex/chap9}
+
+% 謝辞
+\include{tex/acknowledge}
+
+% 参考文献
+\include{tex/reference}
+
+\end{document}

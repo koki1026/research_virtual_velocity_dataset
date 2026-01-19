@@ -1,0 +1,30 @@
+\newcommand{\jdoctitle}{修士論文}
+\newcommand{\edoctitle}{Bachelor's Thesis}
+\newcommand{\studentnumber}{1241750125}
+\newcommand{\jtitle}{水難救助活動を目的とした、サイドスキャンソナー画像の人間型物体検知に関する研究}  % 修論の題名
+\newcommand{\etitle}{Lorem Ipsum}     % 英語の題名
+\newcommand{\jauthor}{天川 巧基}      % 著者名
+\newcommand{\eauthor}{Koki Amakawa} % 英語の著者名
+\newcommand{\jdate}{\today}
+\newcommand{\edate}{\ifcase\month\or
+    January\or February\or March\or April\or May\or June\or
+    July\or August\or September\or October\or November\or December\fi
+    \space\number\day,\space \number\year}
+\newcommand{\keywords}{水難救助， サイドスキャンソナー, 物体検知, Yolo}
+\newcommand{\ekeywords}{Master's Thesis, NAIST}
+
+\newcommand{\jabstract}{ % 日本語概要
+本研究は、救助活動における水難者探索を目的として、サイドスキャンソナーを用いた人間型物体検知データセットの構築および検知性能評価を行うものである。従来、サイドスキャンソナーは海底地形調査や難破船探索など大型物体を対象とした利用が主であり、水難者のような小型かつ形状が多様な対象に対する検討は十分になされてこなかった。既存の公開データセットにおいても、人型物体はサンプル数が極めて少なく、実運用を想定した検知性能評価には課題が残されている。
+
+本研究では、自律的なデータ取得を可能とする小型双胴船プラットフォームを開発し、サイドスキャンソナーを搭載した水中観測を実施した。実環境として伊自良湖、制御環境として大学構内プールを用い、人型物体を模したマネキンを対象にデータ取得を行った。取得した連続ソナーデータを画像化・アノテーションし、YOLO形式の物体検知データセットを構築した。
+
+構築したデータセットを用いて、YOLOv8n、SS-YOLO、DBNetによる検知性能評価を行い、mAP@0.5、Precision、Recallを指標として比較した。特に水難者探索を想定し、検知漏れに着目した定性的分析を通じて、撮像条件や船体運動が検知性能に及ぼす影響について考察した。
+}
+
+\newcommand{\eabstract}{ % 英語概要
+ Lorem ipsum dolor sit amet, consectetur adipisicing elit,
+ sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+ Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+ Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+ Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+}

@@ -1,0 +1,108 @@
+\chapter{速度依存性解析と仮想高速条件による検知限界の推定}
+\chaplab{velocity_analysis}
+
+\section{本章の目的}
+第\ref{chap:yolo_experiments}章の実データ実験では，現在の運用速度範囲（〜0.9 m/s）において検知性能の劣化が見られないことを確認した．
+しかし，物理的には速度上昇に伴って「along-track解像度の低下」という不可逆な情報損失が発生しており，ある限界点（Breaking Point）を超えれば検知は理論的に不可能になるはずである．
+本章では，まず実データを用いて「速度が画像統計量に与える影響」を詳細に解析し，速度と画質のトレードオフ関係を明らかにする．
+さらに，この解析結果に基づいて構築した「仮想高速データセット」を用いてYOLOv8の真の検知限界速度を推定する．
+
+\section{速度と画像縦幅の強い負の相関（フォルダ内解析）}
+各データセット（\texttt{gidai3-2, gidai3-3, gidai3-4}）は，それぞれ異なるマネキン形状および深度条件を含むが，同一データセット内においてはターゲット条件は一定である．
+したがって，データセットごとの「速度 $v_y$」と「ターゲット縦幅（Height）」の相関を解析することで，速度変動のみに起因する幾何変化を純粋に抽出できる．
+解析結果を表\ref{tab:corr_height}に示す．
+
+\begin{table}[tb]
+\centering
+\caption{各データセット内における速度と画像縦幅の相関係数}
+\label{tab:corr_height}
+\begin{tabular}{c|c|l}
+\hline
+Dataset & Correlation ($r$) & Trend \\
+\hline \hline
+gidai3-2 & -0.2948 & 弱い負の相関 \\
+gidai3-3 & \textbf{-0.8796} & \textbf{極めて強い負の相関} \\
+gidai3-4 & -0.5340 & 中程度の負の相関 \\
+\hline
+\end{tabular}
+\end{table}
+
+特に，最もデータ品質が安定している \texttt{gidai3-3} において，$r = -0.88$ という極めて強い負の相関が観測された．
+これは，速度が上昇すればするほど，ターゲットが画像上で縦に潰れる（Aspect Ratioが低下する）という物理モデルが，実データにおいても支配的であることを明確に裏付けている．
+
+\section{速度と画質統計量のトレードオフ解析}
+次に，最も強い相関が見られた \texttt{gidai3-3} を対象に，速度が「ターゲット形状（幾何）」以外の「画質（Quality）」にどのような影響を与えているかを多角的に調査した．
+主要な画像統計量との相関結果を表\ref{tab:corr_metrics}に示す．
+
+\begin{table}[tb]
+\centering
+\caption{速度と各種画像統計量の相関（gidai3-3, $N=59$）}
+\label{tab:corr_metrics}
+\begin{tabular}{l|c|l}
+\hline
+Metric & Correlation ($r$) & Interpretation (Higher Velocity leads to...) \\
+\hline \hline
+Aspect Ratio (H/W) & \textbf{-0.8924} & 縦横比の極端な低下（平たくなる） \\
+Edge Density & \textbf{0.7677} & エッジ密度の増加（情報が密集する） \\
+Sharpness (Laplacian) & \textbf{0.9185} & 急峻な輝度変化（鮮鋭化） \\
+SNR Ratio & \textbf{0.6802} & 信号対雑音比の改善（ターゲットが目立つ） \\
+Background Std & \textbf{-0.6031} & 背景ノイズの減少（平滑化） \\
+Entropy & -0.4224 & 情報量（エントロピー）の減少 \\
+\hline
+\end{tabular}
+\end{table}
+
+この解析から，速度上昇に伴う興味深い「二律背反（Trade-off）」が明らかになった．
+
+\begin{enumerate}
+    \item \textbf{幾何情報の損失（Geometry Loss）}: ARの相関 -0.89 が示す通り，形状情報は著しく損なわれる．これは物体認識にとってマイナス要因である．
+    \item \textbf{信号品質の向上（Signal Gain）}: 一方で，Sharpness (0.92) や SNR (0.68) は向上し，背景ノイズ (-0.60) は減少している．これは，高速移動によって背景の微細な乱反射（スペックルやリップル）が時間的に平均化（Motion Blur的な効果）され，相対的に強い反射を持つターゲットが際立つためと解釈できる．
+\end{enumerate}
+
+すなわち，「高速条件では，ターゲットの形状は判別しにくくなるが，存在（Saliency）自体はむしろ際立つ」というソナー特有の現象が示唆された．
+
+\section{仮想高速データセットによる検知限界検証}
+\subsection{仮想データの生成手法}
+上記の統計解析に基づき，低速（約0.5 m/s）の実画像をベースとして，ターゲット領域の縦方向を数理的に圧縮することで高速条件をシミュレートした．
+リサンプリングには，統計解析で示された「画質の維持（背景ノイズの平滑化も含む）」を考慮し，Cubic補間を用いた．
+生成された速度条件は以下の3水準である．
+\begin{enumerate}
+    \item \textbf{1.0 m/s}: 既存の最高速度（0.9 m/s）のわずかに上．
+    \item \textbf{2.0 m/s}: 次世代機の巡航速度．アスペクト比は原画像の約1/4．
+    \item \textbf{3.0 m/s}: 最高速条件．アスペクト比は原画像の約1/6．
+\end{enumerate}
+
+\subsection{実験結果：検知の「壁」の特定}
+Q1データセットで学習済みのアプローチを用い，これらの仮想データに対する検証を行った．結果を表\ref{tab:virtual_limit_res}に示す．
+
+\begin{table}[tb]
+\centering
+\caption{仮想速度データセットにおけるYOLOv8nの検知性能}
+\label{tab:virtual_limit_res}
+\begin{tabular}{c|c|c}
+\hline
+Velocity Condition & mAP50 & Detection Result \\
+\hline \hline
+Virtual 1.0 m/s & \textbf{0.879} & \textbf{Success}（実用レベル） \\
+Virtual 2.0 m/s & \textbf{0.000} & \textbf{Failure}（完全検知不能） \\
+Virtual 3.0 m/s & \textbf{0.000} & \textbf{Failure}（完全検知不能） \\
+\hline
+\end{tabular}
+\end{table}
+
+\subsection{限界点の考察}
+実験の結果，現在のYOLOモデルの検知限界は \textbf{1.0 m/s 〜 2.0 m/s の間} に明確に存在することが判明した．
+特に 2.0 m/s においてmAPが 0.000 まで急落した事実は，単なる精度劣化ではなく，特徴表現の「質的転換」が起きていることを意味する．
+アスペクト比が極端に（1/4以下に）低下したターゲットは，CNN（畳み込みニューラルネットワーク）にとってはもはや「人体」の特徴（頭部，四肢のバランスなど）を保持しておらず，単なる「輝点ノイズ」あるいは「海底の線状痕」として認識されている可能性が高い．
+
+前節の統計解析と併せて考えると，高速域では「SNRは良好であるにも関わらず，形状情報が欠落しているためにCNNが認識できない」という状態にある．
+これは，従来の「ノイズ除去」や「コントラスト強調」といった画質改善アプローチでは解決できない，本質的な幾何学的課題であることを示している．
+
+\section{本章のまとめ}
+本章では，速度がソナー画像に与える影響を統計的・実験的に解明した．
+\begin{enumerate}
+    \item 実データ解析により，速度上昇は「形状情報の圧縮」と「SNRの向上」という相反する効果をもたらすことを示した．
+    \item 仮想実験により，既存のYOLOモデルは 1.0 m/s までは実用可能であるが，2.0 m/s 以上の高速域では形状崩壊により完全に検知不能となることを突き止めた．
+\end{enumerate}
+この知見は，将来の高速ASV運用において，単に既存モデルを適用するだけでは不十分であり，高速条件に特化した学習（仮想データの積極利用）や，アスペクト比変動に頑健なモデルアーキテクチャの導入が不可欠であることを示唆している．
+次章では，これまでの全実験結果・解析結果を統合し，本研究の総括を行う．

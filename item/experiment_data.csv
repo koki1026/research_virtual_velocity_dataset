@@ -1,0 +1,23 @@
+parameter,value,note
+--- Field Experiment (Lake Ijira) ---,,
+experiment_date,YYYY-MM-DD,実験実施日
+water_depth,XX-YY m,水深
+air_temperature,XX C,気温
+water_temperature,XX C,水温
+wind_speed,XX m/s,風速
+total_images_field,56,取得画像数（伊自良湖・生データ）
+sonar_freq,XX kHz,ソナー周波数
+swath_range,XX m,スワス幅（片側）
+avg_speed_field,XX kn (or m/s),平均航行速度
+--- Controlled Experiment (Pool) ---,,
+pool_dimensions,L x W x D m,プールサイズ（長x幅x深）
+mannequin_height,XX cm,マネキン身長
+placement_depth,XX m,設置深度
+speed_conditions,0.3; 0.5; ... m/s,速度条件
+accel_conditions,Constant / Variable,加速度j条件
+total_images_pool,233,プールでの取得枚数
+--- SSYOLO Benchmark (SSSD Repro) ---,,
+sssd_train_count,3540,学習データ数 (5x Aug)
+epoch_reached,6,到達エポック (Running)
+mAP50_prelim,0.303,mAP@0.5 (Epoch 6)
+note,Training active (PID 80229). Proceeding normally.,注記

@@ -1,0 +1,45 @@
+\chapter{関連研究}
+\chaplab{related_work}
+
+\section{サイドスキャンソナーによる水中物体検知}
+\label{sec:sss_detection}
+サイドスキャンソナー（SSS）は，音響波の反射強度（Backscatter Intensity）を時間軸に沿って並べることで，擬似的な濃淡画像を生成するセンサである．
+古くから手動による画像判読が行われてきたが，近年ではコンピュータビジョン技術の発展に伴い，自動目標認識（ATR: Automatic Target Recognition）の研究が盛んである．
+
+\subsection{従来手法と深層学習の台頭}
+初期の研究では，K-meansクラスタリングやマルコフ確率場（MRF）を用いたセグメンテーション，あるいはハイライトと音響陰影（Shadow）の幾何学的関係を利用した特徴抽出手法が主流であった（Dobeckら，Reedら）．
+2015年以降，畳み込みニューラルネットワーク（CNN）の登場により状況は一変した．
+Valdenegro-Toroらは，機雷検知用データセットを用いてCNNが従来手法を大きく上回ることを示し，その後，YOLO（You Only Look Once）やSSD（Single Shot MultiBox Detector）といった物体検知モデルのソナー画像への転用が進んでいる．
+
+\subsection{既存データセットの限界}
+深層学習の成功は良質なデータセットに依存する．
+現在，公開されている主要なソナー画像データセットには SCTD（Sonar Common Target Detection Dataset）や UATD（Underwater Acoustic Target Detection Dataset）がある．
+これらは沈船，航空機残骸，タイヤ，人体（ダイバー）などを一部含むものの，以下の点で本研究の目的（水難者探索）には不十分である．
+\begin{enumerate}
+    \item \textbf{人体のバリエーション不足}: ほとんどが剛体（人工物）であり，人体のような柔軟な変形を伴うターゲットが極めて少ない．
+    \item \textbf{取得条件情報の欠如}: 画像としてのバウンディングボックス情報はあっても，「取得時の速度」「ソナーの高度」「ピングレート」といった物理パラメータがメタデータとして付与されていない．このため，速度依存性の解析には利用できない．
+\end{enumerate}
+
+\section{速度依存歪み（Velocity Distortion）の影響}
+\label{sec:velocity_distortion}
+SSS画像の形成原理上，along-track（進行方向）の解像度はプラットフォーム速度 $v$ とピング周期 $T$ によって $R_a = v \cdot T$ で決まる．
+海底マッピングの分野では，この歪みは「除去すべきエラー」として扱われ，慣性航法装置（INS）やDVL（Doppler Velocity Log）の情報を用いて幾何補正（Geo-correction）を行うのが一般的である．
+しかし，小型AUVを用いたリアルタイム検知タスクにおいては，計算リソースやセンサ精度の制約から，厳密な補正を行わずに「歪んだままの生画像（Raw Waterfall）」を入力として推論を行うケースが多い．
+この場合，速度変動は直接的に「ターゲット形状の変化（アスペクト比変動）」として現れるため，検知器のロバスト性が問われることになるが，この観点からの定量的評価を行った研究例は管見の限り見当たらない．
+
+\section{Sim-to-Real とドメイン適応}
+\label{sec:sim_to_real}
+水中データの取得困難性を解決するため，シミュレータを用いるアプローチ（Sim-to-Real）も注目されている．
+Ray Tracing法やGAN（Generative Adversarial Networks）を用いて写実的なソナー画像を生成し，学習データを水増しする試みである（Leeら，Kipgganら）．
+本研究で採用した「仮想速度画像生成（Virtual Velocity Synthesis）」もSim-to-Realの一種と捉えることができる．
+ただし，複雑な音響伝搬モデルを解くのではなく，実画像をベースに幾何学的変換（リサンプリング）のみを行う「データ駆動型シミュレーション」である点で，計算コストが低く，かつ実画像のテクスチャ統計を維持できる利点がある．
+また，実環境への適用（Experiment 06）において，プール実験データ（Source Domain）を実湖沼データ（Target Domain）へ適応させるために強力なデータ拡張を用いた点は，ドメイン適応（Domain Adaptation）の文脈においても有効性が確認されている手法である．
+
+\section{本研究の独自性}
+\label{sec:originality}
+以上の背景を踏まえ，本研究の独自性は以下の点にある．
+\begin{itemize}
+    \item 既存研究が見落としていた\textbf{「速度変動」}というパラメータに着目し，それが人体検知に与える物理的・統計的影響を初めて体系化した．
+    \item 既存のデータセットにはない\textbf{「速度同期型人体データセット」}を自ら構築し，それを基に検知限界の定量評価を行った．
+    \item 単なる精度向上だけでなく，ロボットの運用（航行速度）に直結する\textbf{「工学的ガイドライン」}を導出した．
+\end{itemize}
